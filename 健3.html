@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>步入真实：网络暴力纪实</title>
+  <style>
+    :root {
+      --bg-color: #0d0d0d;
+      --text-color: #e0e0e0;
+      --accent-color: #e74c3c; /* 警示红 */
+      --sub-text: #888;
+      --shelf-color: #2c1e14;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+
+
+    body {
+      background-color: #050505;
+      color: var(--text-color);
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+
+      /* 基础背景保持不变 */
+      background-image:
+              linear-gradient(115deg, transparent 55%, rgba(0, 242, 255, 0.08) 55.1%, rgba(0, 242, 255, 0.1) 65%, transparent 65.1%),
+              linear-gradient(45deg, transparent 20%, rgba(231, 76, 60, 0.08) 20.1%, rgba(231, 76, 60, 0.1) 30%, transparent 30.1%),
+              conic-gradient(from 180deg at 70% 30%, transparent 0deg, rgba(155, 89, 182, 0.1) 40deg, transparent 90deg),
+              linear-gradient(225deg, rgba(0, 242, 255, 0.05) 0%, transparent 45%),
+              linear-gradient(135deg, rgba(231, 76, 60, 0.05) 0%, transparent 45%),
+              radial-gradient(circle at 80% 80%, rgba(0, 242, 255, 0.12), transparent 50%),
+              radial-gradient(circle at 20% 20%, rgba(231, 76, 60, 0.12), transparent 50%);
+
+      /* 核心：放大背景尺寸，为移动留出空间 */
+      background-size: 150% 150%;
+      background-attachment: fixed;
+
+      /* 绑定动画 */
+      animation: dynamicBackground 20s infinite alternate ease-in-out;
+    }
+
+    /* 定义背景漂移和色相变换动画 */
+    @keyframes dynamicBackground {
+      0% {
+        background-position: 0% 0%;
+        filter: hue-rotate(0deg);
+      }
+      50% {
+        background-position: 100% 100%;
+        filter: hue-rotate(15deg); /* 轻微色偏，让红色变橙，青色变深蓝 */
+      }
+      100% {
+        background-position: 50% 0%;
+        filter: hue-rotate(-15deg);
+      }
+    }
+    .music-toggle {
+      position: fixed;
+      top: 15px;
+      right: 15px;
+      z-index: 1000;
+      cursor: pointer;
+      width: 38px;
+      height: 38px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255,255,255,0.3);
+      backdrop-filter: blur(5px);
+    }
+
+    /* 核心布局 */
+    section {
+      min-height: 100vh; /* 兼容旧版 */
+      min-height: 100dvh; /* 适配移动端动态视口高度 */
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 40px 20px;
+      position: relative;
+      box-sizing: border-box;
+    }
+    section .next-btn {
+      position: relative; /* 改为相对定位或默认定位 */
+      bottom: auto;       /* 清除之前的底部距离 */
+      left: auto;         /* 清除之前的左侧距离 */
+      transform: none;    /* 清除之前的偏移 */
+      margin-top: 40px;   /* 在图片/文本框下方增加间距 */
+      margin-bottom: 20px;
+      display: inline-block;
+    }
+    /* 增强版标题样式 */
+    h2 {
+      color: ghostwhite;
+      margin-bottom: 25px;
+      text-align: center;
+      font-size: 1.6rem; /* 移动端减小尺寸 */
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-shadow: 0 0 10px rgba(231, 76, 60, 0.4);
+      width: 100%;
+
+    }
+
+    blockquote {
+      font-size: clamp(1rem, 2vw, 1.2rem); /* 响应式字体 */
+      color: grey;
+      font-style: italic;
+      margin: 10px 0;
+      padding: 10px;
+      border-top: 1px solid var(#333);
+      border-bottom: 3px solid var(#333);
+      text-align: center;
+      line-height: 20px; /* 提高行高，增强可读性 */
+    }
+    @media (min-width: 768px) {
+      h2 { font-size: 2.2rem; }
+    }
+
+    /* 逐行进入动画 */
+    .fade-in-line {
+      opacity: 0;
+      transform: translateY(15px);
+      transition: all 0.8s ease-out;
+      margin-bottom: 12px;
+      text-align: center;
+      width: 100%;
+    }
+
+    .fade-in-line.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 统一按钮样式 */
+    .next-btn {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: none;
+      border: 1px solid var(--sub-text);
+      color: var(--sub-text);
+      padding: 10px 25px;
+      border-radius: 25px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .next-btn:hover, .next-btn:active {
+      border-color: white;
+      color: white;
+      background: rgba(255,255,255,0.1);
+    }
+
+    /* 指南专用翻页按钮 */
+    .guide-next-btn {
+      margin-top: 30px;
+      position: relative;
+      bottom: 0;
+      left: 0;
+      transform: none;
+      border: 2px solid var(--accent-color);
+      color: var(--accent-color);
+      font-weight: bold;
+      background: rgba(231, 76, 60, 0.05);
+    }
+
+    .guide-next-btn:hover, .guide-next-btn:active {
+      background: var(--accent-color);
+      color: white;
+      box-shadow: 0 0 20px var(--accent-color);
+      transform: scale(1.05);
+    }
+
+    /* 书架样式 */
+    .shelf-row {
+      width: 100%;
+      max-width: 320px; /* 适配小屏幕 */
+      display: flex;
+      justify-content: space-around;
+      padding-bottom: 8px;
+      border-bottom: 6px solid var(--shelf-color);
+      margin-bottom: 30px;
+    }
+
+    .book {
+      width: 90px;
+      height: 120px;
+      background: #1a1a1a;
+      border-left: 8px solid var(--accent-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #ddd;
+      text-decoration: none;
+      box-shadow: 4px 4px 10px rgba(0,0,0,0.5);
+      transition: 0.3s;
+    }
+    /*.container {*/
+    /*  width: 600px;*/
+    /*  height: 400px;*/
+    /*}*/
+
+    /*.container img {*/
+    /*  width: 100%;*/
+    /*  height: 100%;*/
+    /*  object-fit: cover; !* 核心属性：裁剪并填充，不留白，不变形 *!*/
+    /*}*/
+    .container {
+      width: 100%; /* 建议移动端设为100% */
+      max-width: 600px;
+      height: 400px;
+      overflow-y: auto; /* 核心：开启垂直滚动 */
+      overflow-x: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #000;
+      scrollbar-width: thin; /* 现代浏览器细滚动条 */
+      scrollbar-color: var(--accent-color) transparent;
+    }
+
+    /* 建议在 <style> 标签中添加以下针对性样式 */
+    #prevent {
+      text-align: center;
+    }
+
+    #prevent .fade-in-line {
+      font-size: 1.4rem; /* 基础文字调大 (原约为1rem) */
+      line-height: 2;    /* 增加行高，防止文字拥挤 */
+      margin-bottom: 15px;
+    }
+
+    #prevent .highlight {
+      font-size: 1.8rem !important; /* 特别强调部分更大 */
+      letter-spacing: 2px;
+      margin-top: 30px !important;
+    }
+
+    #prevent .guide-next-btn {
+      font-size: 1.2rem; /* 按钮文字同步调大 */
+      padding: 15px 40px;
+    }
+
+    /* 适配移动端，防止字号过大溢出 */
+    @media (max-width: 768px) {
+      #prevent .fade-in-line {
+        font-size: 1.1rem;
+      }
+      #prevent .highlight {
+        font-size: 1.4rem !important;
+      }
+    }
+    .container img {
+      width: 100%;
+      height: auto; /* 核心：高度设为自动，让长图自然伸展 */
+      display: block;
+      object-fit: contain; /* 改为 contain 确保宽度完整显示 */
+    }
+
+    /* 针对 Chrome/Safari 的滚动条美化 */
+    .container::-webkit-scrollbar {
+      width: 4px;
+    }
+    .container::-webkit-scrollbar-thumb {
+      background: var(--accent-color);
+      border-radius: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .shelf-row { max-width: 400px; border-bottom-width: 8px; }
+      .book { width: 100px; height: 140px; font-size: 0.85rem; }
+    }
+
+    .book:active { transform: scale(0.95); }
+
+    /* 内容容器 */
+    /*.content-box {*/
+    /*  max-width: 650px;*/
+    /*  width: 100%;*/
+    /*  margin: 0 auto;*/
+    /*  display: flex;*/
+    /*  flex-direction: column;*/
+    /*  align-items: center;*/
+    /*  background: var(--card-bg);*/
+    /*  padding: 40px 25px;*/
+    /*  border-radius: 4px;*/
+    /*  border: 1px solid rgba(255,255,255,0.05);*/
+    /*  backdrop-filter: blur(10px);*/
+    /*}*/
+    .content-box {
+      max-width: 650px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      /* 修改这里：使用深灰色，并保留一点透明度以配合毛玻璃效果 */
+      background: rgba(30, 30, 30, 0.9);
+      padding: 40px 25px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.1); /* 稍微加深边框，让深色更有质感 */
+      backdrop-filter: blur(10px);
+
+    }
+    .content-box {
+      /* ...原有代码... */
+      border-left: 4px solid var(--accent-color); /* 左侧红色警示条 */
+      border-right: 1px solid rgba(0, 242, 255, 0.3); /* 右侧青色亮边 */
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.8); /* 增加深度阴影 */
+    }
+    .image-placeholder {
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: #1a1a1a;
+      border: 1px dashed #444;
+      margin: 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #666;
+      font-size: 0.8rem;
+    }
+
+    /* 返回按钮 */
+    .back-shelf-btn {
+      position: fixed;
+      bottom: 15px;
+      right: 15px;
+      background: rgba(0,0,0,0.8);
+      border: 1px solid var(--accent-color);
+      color: var(--accent-color);
+      padding: 8px 12px;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      z-index: 100;
+      text-decoration: none;
+      backdrop-filter: blur(5px);
+    }
+
+    .highlight { color: var(--accent-color); font-weight: bold; }
+
+    .guide-text {
+      font-size: 1rem;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="music-toggle" onclick="toggleMusic()">
+  <svg id="music-icon" width="20" height="20" viewBox="0 0 24 24" fill="white">
+    <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+  </svg>
+</div>
+
+<section id="intro">
+  <div class="fade-in-line">我们还能“退出”</div>
+  <div class="fade-in-line">可是他们已经永远的失去了这个机会</div>
+  <div class="fade-in-line">刚刚都是模拟</div>
+  <div class="fade-in-line" style="margin-top:20px;">现在，让我们一起</div>
+  <div class="fade-in-line highlight" style="font-size: 1.5rem;">步入真实</div>
+  <a href="#shelf" class="next-btn">下滑翻页</a>
+</section>
+
+<section id="shelf">
+  <h2 class="fade-in-line">让我们一起看看现实案例</h2>
+
+  <div class="shelf-row">
+    <a href="#case1" class="book">郑灵华<br>粉发女孩</a>
+    <a href="#case2" class="book">管管<br>拖拉机网红</a>
+  </div>
+  <div class="shelf-row">
+    <a href="#case3" class="book">安女士<br>泳池冲突</a>
+    <a href="#case4" class="book">邵医生<br>周口六院</a>
+  </div>
+  <div class="shelf-row" style="border-bottom: none;">
+    <a href="#analysis" class="book" style="background: #333; border-left-color: #888;"></a>
+    <a href="#analysis" class="book" style="background: #333; border-left-color: #888;"></a>
+    <!--    <div style="width:100px"></div>-->
+  </div>
+<!--  <div class="shelf-row" style="border-bottom: none;">-->
+<!--    <a href="#analysis" class="book" style="background: #333; border-left-color: #888; visibility: hidden;"></a>-->
+<!--    <a href="#analysis" class="book" style="background: #333; border-left-color: #888; visibility: hidden;"></a>-->
+<!--  </div>-->
+  <a href="#analysis" class="next-btn" style="background: var(--accent-color); color: white; border: none;">案例分析入口</a>
+</section>
+
+<section id="case1">
+  <div class="content-box">
+    <h2>案例一<br>粉发女孩郑灵华遭网暴后抑郁去世</h2>
+    <p class="fade-in-line">2022年5月，浙江师范大学音乐系应届毕业生郑灵华因染粉色头发，在社交平台分享与爷爷的合照后遭网暴。</p>
+    <p class="fade-in-line">营销号盗用照片推广课程，更有网友恶语相向，甚至歪曲解读合照为 “老少恋”。</p>
+    <div class="container">
+      <img src="案例图片素材/粉色头发1.png" height="1803" width="1080"/>
+    </div>
+  </div>
+  <a href="#case1-2" class="next-btn">下滑翻页</a>
+</section>
+
+<section id="case1-2">
+  <div class="content-box">
+    <p class="fade-in-line">郑灵华染回黑发后，网暴仍未停止。她选择法律手段维权，向攻击者留言辟谣，提出道歉即可不予追究，不料部分人变本加厉。2022年11月底，郑灵华的“维权日记”变成了“积极抗抑”日记。她告诉大家，自己已经入院接受抗抑郁治疗。</p>
+    <div class="container">
+      <img src="案例图片素材/粉丝头发2.png" height="799" width="599"/>
+    </div>
+  </div>
+  <a href="#case1-3" class="next-btn">下滑翻页</a>
+</section>
+
+<section id="case1-3">
+  <div class="content-box">
+    <p class="fade-in-line">2023年1月，郑灵华永远离开了这个世界。她留下了一封遗书，罗列了内心创伤的原因，其中第一条就是网暴。
+      遗书里还有一幅画，看上去像是一个孤单的小孩被困在牢笼中。从毕业照里的笑容到这幅画，仅仅6个多月。</p>
+    <div class="container">
+      <img src="案例图片素材/粉丝图片3.png" height="604" width="1080"/>
+    </div>
+    <a href="#shelf" class="back-shelf-btn">返回书架</a>
+  </div>
+  <a href="#case2" class="next-btn">进入下一案例</a>
+</section>
+
+<section id="case2">
+  <div class="content-box">
+    <h2>案例二<br>网红“管管”被网暴后喝农药自杀</h2>
+    <p class="fade-in-line">2021 年 6 月，孙凡宝开启驾驶拖拉机赴西藏、新疆的旅程，其抖音账号 “管管拖拉机” 发布的相关视频收获大量关注，粉丝群体逐渐形成。同年 11 月，他与主播会子相识相恋，二人结伴旅行直播。但黑粉组建专门群聊辱骂、造谣。</p>
+    <div class="container">
+      <img src="案例图片素材/网红1.png" height="1805" width="1080"/>
+    </div>
+  </div>
+  <a href="#case2-2" class="next-btn">下滑翻页</a>
+</section>
+
+<section id="case2-2">
+  <div class="content-box">
+    <p class="fade-in-line">此后他开电商店、贷款买二手 “大 G” 车卖爆米花，多次尝试新的创业方向，但黑粉始终未停止攻击，甚至组建专门的群辱骂、造谣，还波及会子。夫妻俩曾尝试投诉、报案，却未能有效遏制网暴。</p>
+    <div class="container">
+      <img src="案例图片素材/网红2.png" height="2193" width="1080"/>
+    </div>
+  </div>
+  <a href="#case2-3" class="next-btn">下滑翻页</a>
+</section>
+
+<section id="case2-3">
+  <div class="content-box">
+    <p class="fade-in-line">2023 年 2 月 10 日，孙凡宝在好友群倾诉被网暴逼至绝境。次日，他连发 3 条动态讲述网暴经历并晒出恶意评论截图，下午在与妻子通话透露买农药想法被劝阻后，仍开直播走进农药店，当晚 7 时许在直播中喝下农药，经两天抢救无效，于 2 月 14 日离世，年仅 38 岁。
+      当日家属报案，15 日警方出具受案回执，24 日警方回应已成立专案组调查，律师则表示暂未收到立案通知。</p>
+    <div class="container">
+      <img src="案例图片素材/网红3.png" height="1488" width="1074"/>
+    </div>
+    <a href="#shelf" class="back-shelf-btn">返回书架</a>
+  </div>
+  <a href="#case3" class="next-btn">进入下一案例</a>
+</section>
+
+<section id="case3">
+  <div class="content-box">
+    <h2>案例三<br>泳池冲突后男孩亲属“用舆论逼死女医生”</h2>
+    <p class="fade-in-line">四川德阳中西医结合医院儿科医生安女士，8 月 20 日与丈夫游泳时，因 13 岁男孩的冒犯举动及拒绝道歉、做出侮辱性动作，其丈夫情绪激动将男孩按入水中。
+      随后，男孩母亲带人在游泳馆浴室殴打安女士，双方报警后私下协调，安女士丈夫当场向男孩致歉。</p>
+    <div class="container">
+      <img src="案例图片素材/该1.jpeg" height="2104" width="375"/>
+    </div>
+    <a href="#shelf" class="back-shelf-btn">返回书架</a>
+  </div>
+  <a href="#case3-2" class="next-btn">下滑翻页</a>
+</section>
+
+<section id="case3-2">
+  <div class="content-box">
+    <p class="fade-in-line">次日，男孩家人前往安女士及其丈夫的单位，要求开除二人党籍与公职。事发后两三天内，经过剪辑的冲突视频在网上传播，安女士夫妻的姓名、电话、工作单位、照片等个人信息也在德阳本地微信群泄露，二人的 “公务员”“医生” 身份标签，结合男孩家长的描述引发大量关注。
+      关于监控视频的流出，泳池工作人员称仅向公安部门提供过，警方表示相关案件仍在调查。
+      8 月 25 日，不堪舆论压力的安女士给亲友同事发送感谢微信，并留言嘱托母亲照顾女儿后，在车内服药自杀身亡。</p>
+    <div class="container">
+      <img src="案例图片素材/gai2.png" height="600" width="800"/>
+    </div>
+    <a href="#shelf" class="back-shelf-btn">返回书架</a>
+  </div>
+  <a href="#case4" class="next-btn">进入下一案例</a>
+</section>
+<section id="case4">
+  <div class="content-box">
+    <h2>案例四<br>周口市第六人民医院妇产科主任邵某某事件源于三起医疗纠纷</h2>
+    <p class="fade-in-line">第一起，产妇因羊水栓塞切除子宫顺利诞女，家属以“生女孩、绝后”为由索赔100万，住院时即发抖音声讨，出院后起诉医院，事发前一周司法鉴定初步认定与妇产科无关，家属仍不罢休；第二起，三胎大胎儿产妇拒听邵医生风险提示，执意顺产致子宫破裂、胎儿死亡，家属闹事无果后转至抖音发布视频；</p>
+    <div class="container">
+      <img src="案例图片素材/医院1.png" height="963" width="750"/>
+    </div>
+    <a href="#case4-2" class="next-btn">下滑翻页</a>
+  </div>
+
+</section>
+
+<section id="case4-2">
+  <div class="content-box">
+    <p class="fade-in-line">第三起为两年前，新生儿出生两天后缺氧抢救治愈，两年后确诊脑瘫，家属认定邵医生失误，不认可医院记录。
+      起初纠纷视频关注度低，后三家属在抖音互推作品，引水军长期攻击邵医生，网暴持续7个多月。
+      邵医生7月30日首次报警未立案，7月31日携医院人员二次报警立案，但警方未明确解决方案及下架视频，其丈夫曾提醒网暴致自杀风险。
+      8月1日，邵医生发布告别视频、与孙辈通话并留遗书后跳楼，当晚医院发生坠楼事件并组织抢救，8月2日凌晨邵医生因伤势过重离世；警方随后下架相关视频，成立三个专班调查网暴账号。</p>
+    <div class="container">
+      <img src="案例图片素材/医院2.png" height="1120" width="609"/>
+    </div>
+    <a href="#shelf" class="back-shelf-btn">返回书架</a>
+  </div>
+  <a href="#analysis" class="next-btn">案例分析</a>
+</section>
+
+<section id="analysis">
+  <div class="content-box">
+    <h2>为什么事情会变成这样？</h2>
+    <p class="fade-in-line">被网暴者承受的痛苦挣扎、无力艰难，远超我们的想象。</p>
+    <p class="fade-in-line">每当有网络暴力发生时，我们都在极力呼吁“不要用言语伤人”“减少网络暴力”，但呼吁犹如隔靴搔痒，下一场网暴随时可能发生。</p>
+    <p class="fade-in-line"><blockquote>“舌上有龙泉，杀人不见血。”</blockquote></p>
+    <div class="container">
+      <img src="案例图片素材/gai3.png" height="800" width="1080"/>
+    </div>
+    <h2 style="margin-top:40px;">网暴者的自述</h2>
+    <p class="fade-in-line">网暴者为什么会参与网暴？他们究竟是一群什么人？</p>
+    <p class="fade-in-line">从下面这几名网暴者的自述里，我们可以窥得一二。</p>
+    <div class="container">
+      <img src="案例图片素材/案例3.png" height="4935" width="1126"/>
+    </div>
+    <p class="fade-in-line"></p>
+    <p class="fade-in-line">当被网暴者因为谣言和恶意怒火中烧时，他所面对的就是这样一群人：没有良知、没有同理心、自负、情感缺失、甚至潜意识里有反社会人格，像个没有人类正常情感的低等生物。
+      网暴者施暴时不会内疚，施暴后不会反思，在有人因网暴去世后甚至会拍手叫好。
+      被造谣、被网暴的人，在面对谣言和指责时，第一反应通常是“证明自己的清白”“证明自己没有做错”。
+      当你极力自证时，就落入了对方的圈套。自证是无止境的，因为网暴者不在乎真相。</p>
+    <div class="container">
+      <img src="案例图片素材/案例2.png" height="1028" width="1080"/>
+    </div>
+    <h2 style="margin-top:40px;">别再指责被网暴者心理脆弱</h2>
+    <h3 style="margin-top:10px;">连死亡也无法终结</h3><br>
+    <p class="fade-in-line">当你去世后，全世界就会开始爱你？<br>
+      当有人因网暴去世后<br>网暴者乃至众多路人只会觉得受害者“抗压能力差”“心理太脆弱”。</p>
+    <div class="container">
+      <img src="案例图片素材/案例4.png" height="1280" width="1080"/>
+    </div>
+  </div>
+  <a href="#prevent" class="next-btn">如何改变？</a>
+</section>
+
+<section id="prevent">
+  <div class="fade-in-line">为了让悲剧不再发生</div>
+  <div class="fade-in-line">我们首先不能成为伤害别人的参与者</div>
+  <div class="fade-in-line">在网络空间里保持基本的理性</div>
+  <div class="fade-in-line">不跟风、不围观、不乱喷</div>
+  <div class="fade-in-line highlight" style="margin-top:20px;">如果不幸成为被“开盒”的目标</div>
+  <a href="#guide-step1" class="next-btn guide-next-btn">点击开启自救指南</a>
+</section>
+
+<section id="guide-step1">
+  <div class="content-box">
+    <h2>一、立刻止血：减少外溢</h2>
+    <p class="fade-in-line highlight">原则：不要解释，不要对线</p>
+    <p class="fade-in-line">不公开回应争议，不试图用逻辑说服暴民。回应只会提供更多被挖掘的信息。</p>
+    <div class="fade-in-line highlight" style="margin-top:20px;">回应 = 提供新线索 = 加速开盒</div>
+    <div class="container">
+      <img src="案例图片素材/措施1.png" height="544" width="318"/>
+    </div>
+    <a href="#guide-step2" class="next-btn guide-next-btn">下一步：清理信息</a>
+  </div>
+</section>
+
+<section id="guide-step2">
+  <div class="content-box">
+    <h2>二、快速清理可查信息</h2>
+    <p class="fade-in-line">用一个很现实的标准：“我现在用的这个昵称、头像、签名，
+      能不能被搜到我其他账号？”
+      立刻做的事：修改微博、小红书、B站、豆瓣、贴吧等可能被开盒的网络账号。同时，统一改名、改头像、关闭历史内容可见性。
+      清理历史足迹： 很多“开盒”是从你几年前发的照片（路牌、学校、餐厅）中提取位置信息的。
+      模糊地理位置： 发布动态时不要打卡精确地点。</p>
+    <div class="fade-in-line highlight" style="margin-top:20px;">注意：不要第一时间注销账号！ 证据消失会导致后期维权困难。</div>
+    <div class="container">
+      <img src="案例图片素材/措施2.png" height="327" width="537"/>
+    </div>
+    <a href="#guide-step3" class="next-btn guide-next-btn">下一步：切断骚扰</a>
+  </div>
+</section>
+
+<section id="guide-step3">
+  <div class="content-box">
+    <h2>三、切断骚扰（保护现实）</h2>
+    <p class="fade-in-line">账号锁定： 将所有社交账号设为私密，或开启“一键防护”模式。</p>
+    <p class="fade-in-line">开启骚扰拦截： 手机开启“拒绝陌生人来电”</p>
+    <p class="fade-in-line">告知亲友： 如果家人信息也被泄露，提前打招呼，防止他们遭遇冒充诈骗或骚扰。</p>
+    <div class="container">
+      <img src="案例图片素材/措施3.png" height="324" width="409"/>
+    </div>
+    <a href="#guide-step4" class="next-btn guide-next-btn">下一步：法律取证</a>
+  </div>
+</section>
+
+<section id="guide-step4">
+  <div class="content-box">
+    <h2>四、立即取证（重中之重）</h2>
+    <p class="fade-in-line">截图录屏： 保存侵权页面的链接、发布者的ID、具体泄露的信息内容、传播量。</p><br>
+    <p class="fade-in-line">司法存证： 使用具有法律效力的第三方存证APP进行网页抓取和录屏，这些证据比普通截图在法庭上更有效。</p><br>
+    <p class="fade-in-line">后面报警、平台申诉、律师咨询，都要用。</p>
+    <a href="#guide-step5" class="next-btn guide-next-btn">下一步：投诉报案</a>
+  </div>
+</section>
+
+<section id="guide-step5">
+  <div class="content-box">
+    <h2>五、投诉与报案（反击）</h2>
+    <p class="fade-in-line">平台投诉： 利用平台内置的“侵犯隐私”举报功能，要求删除相关内容</p>
+    <p class="fade-in-line">公安报案： 拨打 110 或前往属地派出所。<br>核心理由：对方涉嫌“侵犯公民个人信息罪”或“侮辱罪、诽谤罪”。<br>
+      重点描述：泄露造成实际影响（如大量骚扰电话、心理抑郁诊断、线下跟踪威胁）。</p>
+    <div class="container">
+      <img src="案例图片素材/措施5.png" height="1080" width="1173"/>
+    </div>
+    <a href="#final" class="next-btn guide-next-btn">进入最终章</a>
+  </div>
+</section>
+
+<section id="final">
+  <div class="content-box" style="text-align: center;">
+    <h2>心理修复：你并不孤单</h2>
+    <div class="fade-in-line">很多受害者不是被信息毁掉的，是被孤立感摧毁的。</div>
+    <div class="fade-in-line highlight" style="font-size: 1.9rem; margin: 20px 0;">记住 | REMEMBER</div>
+    <div class="fade-in-line highlight">被开盒不是你的错</div>
+    <div class="fade-in-line">施暴者的叫嚣不代表你的价值</div>
+    <p class="fade-in-line" style="margin-top: 20px; color: var(--sub-text);">你可以寻找支持：可信的人、心理咨询、维权同盟</p>
+  </div>
+  <a href="#intro" class="next-btn guide-next-btn" style="position: absolute; bottom: 50px;">回到开头</a>
+</section>
+
+<script>
+  // 文字逐行出现逻辑
+  const observerOptions = {
+    threshold: 0.1
+  };
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const lines = entry.target.querySelectorAll('.fade-in-line');
+        lines.forEach((line, index) => {
+          setTimeout(() => {
+            line.classList.add('visible');
+          }, index * 350);
+        });
+      }
+    });
+  }, observerOptions);
+
+  document.querySelectorAll('section').forEach(section => {
+    observer.observe(section);
+  });
+
+  // 音乐开关
+  let musicPlaying = true;
+  function toggleMusic() {
+    musicPlaying = !musicPlaying;
+    const icon = document.getElementById('music-icon');
+    icon.style.fill = musicPlaying ? "white" : "#555";
+  }
+</script>
+</body>
+</html>
